@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chiptuning Rechner</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <script src="https://unpkg.com/vue@3"></script>
+  <style>
+    :root {
+      --accent: #00ffff; /* cyan */
+      --accent-contrast: #0b1b1c; /* dark text on cyan for contrast */
+      --bg-1: #1e1e1e;
+      --bg-2: #2c2c2c;
+      --text-1: #ffffff;
+      --text-2: #bbb;
+      --border: #444;
+    }
+    body { background-color: var(--bg-1); color: var(--text-1); }
+    #app { margin-top: 3vh; padding-bottom: 3rem; }
+    .form-control, .form-select, .form-control:focus, .form-select:focus {
+      background-color: var(--bg-2); color: var(--text-1); border-color: var(--border);
+    }
+    .form-label { color: var(--text-1); font-weight: 500; }
+    .form-check-input { background-color: var(--bg-2); border-color: var(--border); }
+    .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+    .form-check-label { color: var(--text-1); }
+    .headline { text-align: center; font-size: 2.5rem; font-weight: bold; margin-bottom: 0.5rem; color: var(--accent); }
+    .subline { text-align: center; font-size: 1rem; color: var(--text-2); margin-bottom: 2rem; }
+    .card { background-color: var(--bg-2); border: 1px solid var(--border); margin-bottom: 1.5rem; }
+    .card-header { background-color: var(--accent); color: var(--accent-contrast); font-weight: bold; font-size: 1.2rem; }
+    .card-body { padding: 1rem; }
+    .result-box { background-color: var(--bg-2); border: 2px solid var(--accent); border-radius: 8px; padding: 1.5rem; margin-top: 1rem; }
+    .result-item { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    .result-item:last-child { border-bottom: none; font-weight: bold; font-size: 1.2rem; color: var(--accent); }
+    .result-label { color: var(--text-2); }
+    .result-value { color: var(--text-1); font-weight: 500; }
+    .footer { text-align: center; font-size: 0.9rem; color: #888; margin-top: 3rem; }
+    .info-box { background-color: var(--bg-2); border-left: 4px solid var(--accent); padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px; }
+    option { background-color: var(--bg-2); color: var(--text-1); }
+    .currency-input { position: relative; }
+    .currency-input::before { content: '$'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-1); pointer-events: none; z-index: 1; }
+    .currency-input input { padding-left: 25px; }
+
+    /* Language switch */
+    .lang-switch { position: absolute; right: 1rem; top: 1rem; display: flex; align-items: center; gap: .5rem; background: var(--bg-2); border: 1px solid var(--border); border-radius: 999px; padding: .25rem .5rem; box-shadow: 0 0 0 2px rgba(0,255,255,0.25); }
+    .lang-btn { background: transparent; border: none; color: var(--text-1); padding: .25rem .6rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: .9rem; display: flex; align-items: center; gap: .35rem; }
+    .lang-btn.active { background: var(--accent); color: var(--accent-contrast); }
+    .flag-img { width: 18px; height: 12px; display: inline-block; border: 1px solid #00000033; border-radius: 2px; object-fit: cover; }
+    .topbar { position: relative; min-height: 3rem; }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+    <div class="topbar">
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button class="lang-btn" :class="{ active: lang==='de' }" @click="setLang('de')" title="Deutsch">
+          <img class="flag-img" alt="Deutsch" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 3 2%22%3E%3Crect width=%223%22 height=%222%22 fill=%22%23000%22/%3E%3Crect width=%223%22 height=%221.333%22 y=%220.333%22 fill=%22%23DD0000%22/%3E%3Crect width=%223%22 height=%220.666%22 y=%221.333%22 fill=%22%23FFCE00%22/%3E%3C/svg%3E" />
+          <span class="d-none d-sm-inline">Deutsch</span>
+        </button>
+        <button class="lang-btn" :class="{ active: lang==='en' }" @click="setLang('en')" title="English">
+          <img class="flag-img" alt="English" src="data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 60 36%22%3E%3Crect width=%2260%22 height=%2236%22 fill=%22%23012169%22/%3E%3Cpolygon points=%220,0 24,0 60,22 60,36 36,36 0,14%22 fill=%22%23FFF%22/%3E%3Cpolygon points=%2260,0 36,0 0,22 0,36 24,36 60,14%22 fill=%22%23FFF%22/%3E%3Cpolygon points=%220,3 6,3 60,33 60,36 54,36 0,6%22 fill=%22%23C8102E%22/%3E%3Cpolygon points=%2260,3 60,6 6,36 0,36 0,33 54,3%22 fill=%22%23C8102E%22/%3E%3Crect x=%2224%22 width=%2212%22 height=%2236%22 fill=%22%23FFF%22/%3E%3Crect y=%2212%22 width=%2260%22 height=%2212%22 fill=%22%23FFF%22/%3E%3Crect x=%2226%22 width=%228%22 height=%2236%22 fill=%22%23C8102E%22/%3E%3Crect y=%2214%22 width=%2260%22 height=%228%22 fill=%22%23C8102E%22/%3E%3C/svg%3E" />
+          <span class="d-none d-sm-inline">English</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="headline">{{ t('title') }}</div>
+    <div class="subline">{{ t('subtitle') }}</div>
+
+    <div class="info-box">
+      <strong>{{ t('guideTitle') }}</strong><br>
+      1. {{ t('guideStep1') }}<br>
+      2. {{ t('guideStep2') }}<br>
+      3. {{ t('guideStep3') }}<br>
+      {{ t('guideAlt') }}
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header">{{ t('basicSettings') }}</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">{{ t('carValue') }}</label>
+              <div class="currency-input">
+                <input type="text" class="form-control" v-model="carValueDisplay" @input="updateCarValue" @blur="formatCarValue" :placeholder="t('carValuePlaceholder')" @focus="selectAllCarValue">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">{{ t('workshopDiscount') }}</label>
+              <select class="form-select" v-model.number="discount">
+                <option :value="0.5">{{ t('cheap') }}</option>
+                <option :value="0.75">{{ t('medium') }}</option>
+                <option :value="1">{{ t('expensive') }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-footer" style="background-color: var(--bg-2); border-top: 1px solid var(--border); padding: 0.75rem 1rem;">
+            <button class="btn" :class="resetBasicClicked ? 'btn-success' : 'btn-danger text-white'" type="button" @click="resetBasic">
+              {{ resetBasicClicked ? t('basicResetDone') : t('basicReset') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">{{ t('mainTuning') }} <small style='font-size:0.8rem;'>{{ t('cumulativeLabel') }}</small></div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">{{ t('engine') }}</label>
+              <select class="form-select" v-model.number="motor">
+                <option :value="0">{{ t('none') }}</option>
+                <option :value="1">{{ t('stageN', { n:1 }) }} - {{ formatCurrency(getCumulativeMotorPrice(1)) }} | {{ formatCurrency(getMotorPrice(1)) }}</option>
+                <option :value="2">{{ t('stageN', { n:2 }) }} - {{ formatCurrency(getCumulativeMotorPrice(2)) }} | {{ formatCurrency(getMotorPrice(2)) }}</option>
+                <option :value="3">{{ t('stageN', { n:3 }) }} - {{ formatCurrency(getCumulativeMotorPrice(3)) }} | {{ formatCurrency(getMotorPrice(3)) }}</option>
+                <option :value="4">{{ t('stageN', { n:4 }) }} - {{ formatCurrency(getCumulativeMotorPrice(4)) }} | {{ formatCurrency(getMotorPrice(4)) }}</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">{{ t('brakes') }}</label>
+              <select class="form-select" v-model.number="brakes">
+                <option :value="0">{{ t('none') }}</option>
+                <option :value="1">{{ t('stageN', { n:1 }) }} - {{ formatCurrency(getCumulativeBrakesPrice(1)) }} | {{ formatCurrency(getBrakesPrice(1)) }}</option>
+                <option :value="2">{{ t('stageN', { n:2 }) }} - {{ formatCurrency(getCumulativeBrakesPrice(2)) }} | {{ formatCurrency(getBrakesPrice(2)) }}</option>
+                <option :value="3">{{ t('stageN', { n:3 }) }} - {{ formatCurrency(getCumulativeBrakesPrice(3)) }} | {{ formatCurrency(getBrakesPrice(3)) }}</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">{{ t('suspension') }}</label>
+              <select class="form-select" v-model.number="suspension">
+                <option :value="0">{{ t('none') }}</option>
+                <option :value="1">{{ t('stageN', { n:1 }) }} - {{ formatCurrency(getCumulativeSuspensionPrice(1)) }} | {{ formatCurrency(getSuspensionPrice(1)) }}</option>
+                <option :value="2">{{ t('stageN', { n:2 }) }} - {{ formatCurrency(getCumulativeSuspensionPrice(2)) }} | {{ formatCurrency(getSuspensionPrice(2)) }}</option>
+                <option :value="3">{{ t('stageN', { n:3 }) }} - {{ formatCurrency(getCumulativeSuspensionPrice(3)) }} | {{ formatCurrency(getSuspensionPrice(3)) }}</option>
+                <option :value="4">{{ t('stageN', { n:4 }) }} - {{ formatCurrency(getCumulativeSuspensionPrice(4)) }} | {{ formatCurrency(getSuspensionPrice(4)) }}</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">{{ t('transmission') }}</label>
+              <select class="form-select" v-model.number="transmission">
+                <option :value="0">{{ t('none') }}</option>
+                <option :value="1">{{ t('stageN', { n:1 }) }} - {{ formatCurrency(getCumulativeTransmissionPrice(1)) }} | {{ formatCurrency(getTransmissionPrice(1)) }}</option>
+                <option :value="2">{{ t('stageN', { n:2 }) }} - {{ formatCurrency(getCumulativeTransmissionPrice(2)) }} | {{ formatCurrency(getTransmissionPrice(2)) }}</option>
+                <option :value="3">{{ t('stageN', { n:3 }) }} - {{ formatCurrency(getCumulativeTransmissionPrice(3)) }} | {{ formatCurrency(getTransmissionPrice(3)) }}</option>
+              </select>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" v-model="driftkit" id="driftkit">
+              <label class="form-check-label" for="driftkit">
+                {{ t('driftkit') }} ({{ formatCurrency(driftkitCost) }})
+              </label>
+            </div>
+          </div>
+          <div class="card-footer" style="background-color: var(--bg-2); border-top: 1px solid var(--border); padding: 0.75rem 1rem;">
+            <button class="btn" :class="resetMainClicked ? 'btn-success' : 'btn-danger text-white'" type="button" @click="resetMain">
+              {{ resetMainClicked ? t('mainResetDone') : t('mainReset') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">{{ t('visualTuning') }}</div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.wheels" id="wheels">
+                  <label class="form-check-label" for="wheels">{{ t('wheels') }} ({{ formatCurrency(getOpticsPrice(0.15)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.wheelColor" id="wheelColor">
+                  <label class="form-check-label" for="wheelColor">{{ t('wheelColor') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.horn" id="horn">
+                  <label class="form-check-label" for="horn">{{ t('horn') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.xenon" id="xenon">
+                  <label class="form-check-label" for="xenon">{{ t('xenon') }} ({{ formatCurrency(getOpticsPrice(0.02)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.headlightColor" id="headlightColor">
+                  <label class="form-check-label" for="headlightColor">{{ t('headlightColor') }} ({{ formatCurrency(getOpticsPrice(0.15)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.turbo" id="turbo">
+                  <label class="form-check-label" for="turbo">{{ t('turbo') }} ({{ formatCurrency(getOpticsPrice(0.03)) }})</label>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.windowTint" id="windowTint">
+                  <label class="form-check-label" for="windowTint">{{ t('windowTint') }} ({{ formatCurrency(getOpticsPrice(0.06)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.color1" id="color1">
+                  <label class="form-check-label" for="color1">{{ t('color1') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.color2" id="color2">
+                  <label class="form-check-label" for="color2">{{ t('color2') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.pearlescent" id="pearlescent">
+                  <label class="form-check-label" for="pearlescent">{{ t('pearlescent') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.livery" id="livery">
+                  <label class="form-check-label" for="livery">{{ t('livery') }} ({{ formatCurrency(getOpticsPrice(0.01)) }})</label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" v-model="optics.neon" id="neon">
+                  <label class="form-check-label" for="neon">{{ t('neon') }} ({{ formatCurrency(getOpticsPrice(0.13)) }})</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer" style="background-color: var(--bg-2); border-top: 1px solid var(--border); padding: 0.75rem 1rem;">
+            <button class="btn" :class="resetOpticsClicked ? 'btn-success' : 'btn-danger text-white'" type="button" @click="resetOptics">
+              {{ resetOpticsClicked ? t('visualResetDone') : t('visualReset') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card">
+          <div class="card-header">{{ t('costOverview') }}</div>
+          <div class="card-body">
+            <div class="result-box">
+              <div class="result-item">
+                <span class="result-label">{{ t('carValueLabel') }}</span>
+                <span class="result-value">{{ formatCurrency(carValue) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('engineStageLabel', { n: motor }) }}</span>
+                <span class="result-value">{{ formatCurrency(motorCost) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('brakesStageLabel', { n: brakes }) }}</span>
+                <span class="result-value">{{ formatCurrency(brakesCost) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('suspensionStageLabel', { n: suspension }) }}</span>
+                <span class="result-value">{{ formatCurrency(suspensionCost) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('transmissionStageLabel', { n: transmission }) }}</span>
+                <span class="result-value">{{ formatCurrency(transmissionCost) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('driftkitLabel') }}</span>
+                <span class="result-value">{{ formatCurrency(driftkit ? driftkitCost : 0) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('visualTuningLabel') }}</span>
+                <span class="result-value">{{ formatCurrency(opticsCost) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('discountLabel') }}</span>
+                <span class="result-value">{{ discountText }}</span>
+              </div>
+
+              <div class="result-item" style="margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--accent);">
+                <span class="result-label">{{ t('totalWithCar') }}</span>
+                <span class="result-value" style="color: var(--text-1); font-weight: 500;">{{ formatCurrency(totalWithCar) }}</span>
+              </div><div class="result-item">
+                <span class="result-label">{{ t('totalTuning') }}</span>
+                <span class="result-value" style="color: var(--accent); font-weight: 700; font-size: 1.2rem;">{{ formatCurrency(totalTuningCost) }}</span>
+              </div>
+
+              
+            </div>
+
+            <div class="result-box" style="margin-top: 1.5rem;">
+              <h6 style="color: var(--accent); margin-bottom: 1rem;">{{ t('remainingTitle') }}</h6>
+              <div class="result-item">
+                <span class="result-label">{{ t('withoutDrift') }}</span>
+                <span class="result-value">{{ formatCurrency(remainingWithoutDrift) }}</span>
+              </div>
+              <div class="result-item">
+                <span class="result-label">{{ t('withDrift') }}</span>
+                <span class="result-value">{{ formatCurrency(remainingWithDrift) }}</span>
+              </div>
+              
+            </div>
+          
+    <div class="alert alert-info mt-3" 
+         style="background-color: var(--bg-2); border-color: var(--accent); color: var(--text-1); font-size: 0.9rem;">
+      <strong>{{ t('note') }}</strong> {{ t('noteText') }}
+    </div>
+    </div>
+        </div>
+
+        <button class="btn btn-block w-100" :class="resetAllClicked ? 'btn-success' : 'btn-danger text-white'" type="button" @click="resetAll">
+          {{ resetAllClicked ? t('allResetDone') : t('allReset') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="footer">
+  <div>Original made by <a href="https://discord.com/users/321883040945274884" target="_blank" style="color: var(--accent); text-decoration: none;">Leo Coke</a> | Reworked by Conner Blackwood ©</div>
+  <div><div v-html="t('footerLine')"></div></div>
+  <div>Version 2.1</div>
+</div>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    createApp({
+      data() {
+        return {
+          lang: 'de',
+          carValue: 0, carValueDisplay: '0', discount: 1, motor: 0, brakes: 0, suspension: 0, transmission: 0, driftkit: false,
+          resetBasicClicked: false, resetMainClicked: false, resetOpticsClicked: false, resetAllClicked: false,
+          optics: { wheels:false, wheelColor:false, horn:false, xenon:false, headlightColor:false, turbo:false, windowTint:false, color1:false, color2:false, pearlescent:false, livery:false, neon:false },
+          i18n: {
+            de: {
+              title:"Chiptuning Rechner", subtitle:"Tuning-Kosten-Kalkulator", guideTitle:"Kurze Anleitung:",
+              guideStep1:"Staatswert des Autos angeben", guideStep2:"Den Rabatt der Werkstatt auswählen (Billig 50%, Medium 25%, Teuer 0%)",
+              guideStep3:"Beim „Haupttuning“ könnt ihr auswählen, bis zu welchem Tuning ihr euer Fahrzeug tunen möchtet.",
+              guideAlt:"Alternativ könnt ihr euch unter „Restkosten für Fulltuning“ den noch offenen Betrag anzeigen lassen, wenn ihr bei „Haupttuning“ das aktuelle Tuning auswählt.",
+              basicSettings:"Grundeinstellungen", carValue:"Staatswert des Autos angeben", carValuePlaceholder:"1.000.000", workshopDiscount:"Werkstatt-Rabatt",
+              cheap:"Billig (50% Rabatt)", medium:"Medium (25% Rabatt)", expensive:"Teuer (0% Rabatt)",
+              basicReset:"Grundeinstellungen zurücksetzen", basicResetDone:"Grundeinstellungen zurückgesetzt!",
+              mainTuning:"Haupttuning", engine:"Motor (max. Stufe 4)", brakes:"Bremsen (max. Stufe 3)", suspension:"Aufhängung (max. Stufe 4)", transmission:"Übertragung (max. Stufe 3)", driftkit:"Driftkit",
+              mainReset:"Haupttuning zurücksetzen", mainResetDone:"Haupttuning zurückgesetzt!",
+              visualTuning:"Optiktuning", wheels:"Räder", wheelColor:"Farbe der Räder", horn:"Hupe", xenon:"Xenon", headlightColor:"Farbe des Scheinwerfers", turbo:"Turbo",
+              windowTint:"Scheibentönung", color1:"Farbe 1", color2:"Farbe 2", pearlescent:"Zusatzfarbe/Perleffekt", livery:"Abdeckung", neon:"Unterbodenbeleuchtung",
+              visualReset:"Optiktuning zurücksetzen", visualResetDone:"Optiktuning zurückgesetzt!",
+              costOverview:"Kostenübersicht", carValueLabel:"Staatswert Auto:", engineStageLabel:"Motor (Stufe {n}):", brakesStageLabel:"Bremsen (Stufe {n}):", suspensionStageLabel:"Aufhängung (Stufe {n}):", transmissionStageLabel:"Übertragung (Stufe {n}):",
+              driftkitLabel:"Driftkit:", visualTuningLabel:"Optiktuning:", discountLabel:"Rabatt:", totalWithCar:"Gesamtwert mit Auto:", totalTuning:"Gesamtpreis Tuning:",
+              remainingTitle:"Restkosten für Fulltuning", withoutDrift:"Ohne Driftkit:", withDrift:"Mit Driftkit:", note:"Hinweis:", noteText:"Das Optiktuning ist separat und wird nicht in den Hauptrechner einberechnet.",
+              allReset:"Alles zurücksetzen", allResetDone:"Alles zurückgesetzt!", footer:"Original made by ", reworkedBy:"Reworked by Conner Blackwood © – Version 2.1 | Bei Fragen oder Vorschlägen kontaktiert gerne Conner hier → ", footerLine:"Bei Fragen oder Vorschlägen kontaktiert gerne Conner hier → <a href=\"https://fakecrime.bio/conner\" target=\"_blank\" style=\"color: var(--accent); text-decoration: none;\">[Kontaktiere Conner]</a>",
+              contactConner:"[Kontaktiere Conner]",
+              none:"Keine", stageN:"Stufe {n}", cumulativeLabel:"(Kumulativ Preis | Einzelstückpreis)"
+            },
+            en: {
+              title:"Chip Tuning Calculator", subtitle:"Tuning Cost Calculator", guideTitle:"Quick guide:",
+              guideStep1:"Enter the car's state value", guideStep2:"Select the workshop discount (Cheap 50%, Medium 25%, Expensive 0%)",
+              guideStep3:"In “Main Tuning”, choose up to which level you want to tune your vehicle.",
+              guideAlt:"Alternatively, under “Remaining costs for full tuning” you can see the amount still open when you select your current tuning level in “Main Tuning”.",
+              basicSettings:"Basic settings", carValue:"Enter car state value", carValuePlaceholder:"1,000,000", workshopDiscount:"Workshop discount",
+              cheap:"Cheap (50% off)", medium:"Medium (25% off)", expensive:"Expensive (0% off)",
+              basicReset:"Reset basic settings", basicResetDone:"Basic settings resetted!",
+              mainTuning:"Main tuning", engine:"Engine (max. lvl 4)", brakes:"Brakes (max. lvl 3)", suspension:"Suspension (max. lvl 4)", transmission:"Transmission (max. lvl 3)", driftkit:"Drift kit",
+              mainReset:"Reset main tuning", mainResetDone:"Main tuning resetted!",
+              visualTuning:"Visual tuning", wheels:"Wheels", wheelColor:"Wheel color", horn:"Horn", xenon:"Xenon", headlightColor:"Headlight color", turbo:"Turbo",
+              windowTint:"Window tint", color1:"Color 1", color2:"Color 2", pearlescent:"Pearlescent/Accent", livery:"Livery", neon:"Underglow",
+              visualReset:"Reset visual tuning", visualResetDone:"Visual tuning resetted!",
+              costOverview:"Cost overview", carValueLabel:"Car state value:", engineStageLabel:"Engine (level {n}):", brakesStageLabel:"Brakes (level {n}):", suspensionStageLabel:"Suspension (level {n}):", transmissionStageLabel:"Transmission (level {n}):",
+              driftkitLabel:"Drift kit:", visualTuningLabel:"Visual tuning:", discountLabel:"Discount:", totalWithCar:"Total value incl. car:", totalTuning:"Total tuning price:",
+              remainingTitle:"Remaining costs for full tuning", withoutDrift:"Without drift kit:", withDrift:"With drift kit:", note:"Note:", noteText:"The visual tuning is separate and is not included in the main calculator.",
+              allReset:"Reset all", allResetDone:"Everything resetted!", footer:"Original made by ", reworkedBy:"Reworked by Conner Blackwood © – Version 2.1 | For questions or suggestions contact Conner → ", footerLine:"For questions or suggestions feel free to contact Conner here → <a href=\"https://fakecrime.bio/conner\" target=\"_blank\" style=\"color: var(--accent); text-decoration: none;\">[Contact Conner]</a>",
+              contactConner:"[Contact Conner]",
+              none:"None", stageN:"Level {n}", cumulativeLabel:"(Cumulative price | Single price)"
+            }
+          }
+        };
+      },
+      computed: {
+        motorCost() { return this.getCumulativeMotorPrice(this.motor); },
+        brakesCost() { return this.getCumulativeBrakesPrice(this.brakes); },
+        suspensionCost() { return this.getCumulativeSuspensionPrice(this.suspension); },
+        transmissionCost() { return this.getCumulativeTransmissionPrice(this.transmission); },
+        driftkitCost() { return this.carValue * 0.5; },
+        opticsCost() {
+          const prices = { wheels:0.15, wheelColor:0.01, horn:0.01, xenon:0.02, headlightColor:0.15, turbo:0.03, windowTint:0.06, color1:0.01, color2:0.01, pearlescent:0.01, livery:0.01, neon:0.13 };
+          let total = 0;
+          for (let key in this.optics) if (this.optics[key]) total += this.carValue * prices[key] * this.discount;
+          return total;
+        },
+        totalTuningCost() { return this.motorCost + this.brakesCost + this.suspensionCost + this.transmissionCost + (this.driftkit ? this.driftkitCost : 0); },
+        totalWithCar() { return this.carValue + this.totalTuningCost; },
+        maxTuningCost() { return this.getCumulativeMotorPrice(4) + this.getCumulativeBrakesPrice(3) + this.getCumulativeSuspensionPrice(4) + this.getCumulativeTransmissionPrice(3); },
+        remainingWithoutDrift() {
+          const currentWithoutDrift = this.motorCost + this.brakesCost + this.suspensionCost + this.transmissionCost;
+          const remaining = this.maxTuningCost - currentWithoutDrift;
+          return remaining > 0 ? remaining : 0;
+        },
+        remainingWithDrift() {
+          const remaining = this.maxTuningCost + this.driftkitCost - this.totalTuningCost;
+          return remaining > 0 ? remaining : 0;
+        },
+        discountText() {
+          if (this.discount === 0.5) return this.t('cheap');
+          if (this.discount === 0.75) return this.t('medium');
+          return this.t('expensive');
+        }
+      },
+      methods: {
+        selectAllCarValue(e) { e.target.select(); }, setLang(l) {
+          this.lang = l;
+          document.documentElement.setAttribute('lang', l === 'de' ? 'de' : 'en');
+          this.formatCarValue();
+        },
+        t(key, vars = {}) {
+          const str = (this.i18n[this.lang] && this.i18n[this.lang][key]) || key;
+          return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{'+k+'}'));
+        },
+        getMotorPrice(level) { const p=[0, .20, .40, .60, .80]; return this.carValue * p[level] * this.discount; },
+        getBrakesPrice(level) { const p=[0, .05, .10, .15]; return this.carValue * p[level] * this.discount; },
+        getSuspensionPrice(level) { const p=[0, .03, .06, .09, .12]; return this.carValue * p[level] * this.discount; },
+        getTransmissionPrice(level) { const p=[0, .04, .08, .12]; return this.carValue * p[level] * this.discount; },
+        getCumulativeMotorPrice(level){let s=0;for(let i=1;i<=level;i++)s+=this.getMotorPrice(i);return s;},
+        getCumulativeBrakesPrice(level){let s=0;for(let i=1;i<=level;i++)s+=this.getBrakesPrice(i);return s;},
+        getCumulativeSuspensionPrice(level){let s=0;for(let i=1;i<=level;i++)s+=this.getSuspensionPrice(i);return s;},
+        getCumulativeTransmissionPrice(level){let s=0;for(let i=1;i<=level;i++)s+=this.getTransmissionPrice(i);return s;},
+
+        getOpticsPrice(percentage) { return this.carValue * percentage * this.discount; },
+        formatCurrency(value) { const loc = this.lang === 'de' ? 'de-DE' : 'en-US'; return '$' + Math.round(value).toLocaleString(loc); },
+        updateCarValue(event) {
+          const value = event.target.value.replace(/[^0-9]/g, '');
+          this.carValue = parseInt(value) || 0;
+          const loc = this.lang === 'de' ? 'de-DE' : 'en-US';
+          this.carValueDisplay = Number(value || 0).toLocaleString(loc);
+        },
+        formatCarValue() { const loc = this.lang === 'de' ? 'de-DE' : 'en-US'; this.carValueDisplay = this.carValue.toLocaleString(loc); },
+        resetBasic() { this.carValue = 0; this.carValueDisplay = '0'; this.discount = 1; this.resetBasicClicked = true; setTimeout(() => this.resetBasicClicked = false, 1500); },
+        resetMain() { this.motor = 0; this.brakes = 0; this.suspension = 0; this.transmission = 0; this.driftkit = false; this.resetMainClicked = true; setTimeout(() => this.resetMainClicked = false, 1500); },
+        resetOptics() {
+          this.optics = { wheels:false, wheelColor:false, horn:false, xenon:false, headlightColor:false, turbo:false, windowTint:false, color1:false, color2:false, pearlescent:false, livery:false, neon:false };
+          this.resetOpticsClicked = true;
+          setTimeout(() => this.resetOpticsClicked = false, 1500);
+        },
+        resetAll() {
+          this.carValue = 0; this.carValueDisplay = '0'; this.discount = 1;
+          this.motor = 0; this.brakes = 0; this.suspension = 0; this.transmission = 0; this.driftkit = false;
+          this.optics = { wheels:false, wheelColor:false, horn:false, xenon:false, headlightColor:false, turbo:false, windowTint:false, color1:false, color2:false, pearlescent:false, livery:false, neon:false };
+          this.resetAllClicked = true;
+          setTimeout(() => this.resetAllClicked = false, 1500);
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
